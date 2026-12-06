@@ -19,7 +19,7 @@ GIL_DISABLED = bool(sysconfig.get_config_var('Py_GIL_DISABLED'))
 
 if LIMITED_API and not GIL_DISABLED:
     py_limited_api = True
-    define_macros = [('Py_LIMITED_API', 0x030C0000)]
+    define_macros = [('Py_LIMITED_API', '0x030C0000')]
     setup_options = {'bdist_wheel': {'py_limited_api': 'cp312'}}
 else:
     py_limited_api = False
@@ -77,7 +77,7 @@ if 'sdist' in sys.argv:
         fh.write(fix_docstring_examples(readme))
 
     license = search(
-        r'(# Copyright.*?(?:\r\n|\r|\n))(?:\r\n|\r|\n)+""',
+        r'(# Copyright.*?(?:\r\n|\r|\n))(?:\r\n|\r|\n)',
         code,
         re.MULTILINE | re.DOTALL,
     )
@@ -115,7 +115,7 @@ setup(
     project_urls={
         'Bug Tracker': 'https://github.com/cgohlke/chebyfit/issues',
         'Source Code': 'https://github.com/cgohlke/chebyfit',
-        # 'Documentation': 'https://www.cgohlke.com/docs/chebyfit/',
+        'Documentation': 'https://www.cgohlke.com/docs/chebyfit/',
     },
     python_requires='>=3.12',
     install_requires=['numpy>=2.1'],
@@ -127,7 +127,7 @@ setup(
             'chebyfit._chebyfit',
             ['chebyfit/chebyfit.c'],
             include_dirs=[numpy.get_include()],
-            define_macros=define_macros,
+            define_macros=define_macros,  # type: ignore[arg-type]
             py_limited_api=py_limited_api,
         )
     ],
