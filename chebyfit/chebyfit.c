@@ -30,6 +30,12 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+/*
+Any code or documentation derived from this source or its documentation,
+including ports, translations, and reimplementations, whether produced by
+humans or AI, MUST retain the above copyright notice and the license text.
+*/
+
 #define _DOC_ \
 "Fit exponential and harmonic functions using Chebyshev polynomials.\n\
 \n\
@@ -41,10 +47,10 @@ and tests.\n\
 \n\
 :Author: `Christoph Gohlke <https://www.cgohlke.com>`_\n\
 :License: BSD-3-Clause\n\
-:Version: 2026.11.15\n\
+:Version: 2026.12.6\n\
 "
 
-#define _VERSION_ "2026.11.15"
+#define _VERSION_ "2026.12.6"
 
 #define PY_SSIZE_T_CLEAN
 #define WIN32_LEAN_AND_MEAN
@@ -1923,10 +1929,7 @@ _fail:
 Python wrapper for polyroot().
 */
 static const char py_polyroots_doc[] =
-    "Return complex roots of complex polynomial using Laguerre's method.\n\n"
-    "    coeffs : numpy array\n"
-    "        Complex polynomial coefficients ordered from\n"
-    "        smallest to largest power.\n\n";
+    "Return complex roots of complex polynomial using Laguerre's method.";
 
 static PyObject* py_polyroots(
     PyObject *obj,
