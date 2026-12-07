@@ -13,7 +13,8 @@ Chebyfit is a Python library that implements the algorithms described in:
 
 :Author: `Christoph Gohlke <https://www.cgohlke.com>`_
 :License: BSD 3-Clause
-:Version: 2026.11.15
+:Version: 2026.12.6
+:DOI: `10.5281/zenodo.21864030 <https://doi.org/10.5281/zenodo.21864030>`_
 
 Quickstart
 ----------
@@ -23,7 +24,8 @@ Install the chebyfit package and all dependencies from the
 
     python -m pip install -U chebyfit
 
-See `Examples`_ for using the programming interface.
+See `Examples`_ and `Documentation <https://www.cgohlke.com/docs/chebyfit/>`_
+for using the programming interface.
 
 Source code and support are available on
 `GitHub <https://github.com/cgohlke/chebyfit>`_.
@@ -35,18 +37,18 @@ This revision was tested with the following requirements and dependencies
 (other versions may work):
 
 - `CPython <https://www.python.org>`_ 3.12.10, 3.13.17, 3.14.10, 3.15.2 64-bit
-- `Numpy <https://pypi.org/project/numpy>`_ 2.5.4
+- `Numpy <https://pypi.org/project/numpy>`_ 2.5.5
 
 Revisions
 ---------
 
-2026.11.15
+2026.12.6
 
 - Fix buffer overflows in fit_harmonic_decay and for numcoef=1.
 - Fix singular matrix detection and improve polynomial root finding.
 - Fix out-of-bounds axis, byte-swapped, and non-contiguous input handling.
 - Use common array converters and helper functions in C extensions.
-- Improve error messages.
+- Improve error messages and docstrings.
 
 2026.8.8
 
