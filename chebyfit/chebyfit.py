@@ -29,6 +29,10 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
+
 """Fit exponential and harmonic functions using Chebyshev polynomials.
 
 Chebyfit is a Python library that implements the algorithms described in:
@@ -40,7 +44,8 @@ Chebyfit is a Python library that implements the algorithms described in:
 
 :Author: `Christoph Gohlke <https://www.cgohlke.com>`_
 :License: BSD 3-Clause
-:Version: 2026.11.15
+:Version: 2026.12.6
+:DOI: `10.5281/zenodo.21864030 <https://doi.org/10.5281/zenodo.21864030>`_
 
 Quickstart
 ----------
@@ -50,7 +55,8 @@ Install the chebyfit package and all dependencies from the
 
     python -m pip install -U chebyfit
 
-See `Examples`_ for using the programming interface.
+See `Examples`_ and `Documentation <https://www.cgohlke.com/docs/chebyfit/>`_
+for using the programming interface.
 
 Source code and support are available on
 `GitHub <https://github.com/cgohlke/chebyfit>`_.
@@ -62,18 +68,18 @@ This revision was tested with the following requirements and dependencies
 (other versions may work):
 
 - `CPython <https://www.python.org>`_ 3.12.10, 3.13.17, 3.14.10, 3.15.2 64-bit
-- `Numpy <https://pypi.org/project/numpy>`_ 2.5.4
+- `Numpy <https://pypi.org/project/numpy>`_ 2.5.5
 
 Revisions
 ---------
 
-2026.11.15
+2026.12.6
 
 - Fix buffer overflows in fit_harmonic_decay and for numcoef=1.
 - Fix singular matrix detection and improve polynomial root finding.
 - Fix out-of-bounds axis, byte-swapped, and non-contiguous input handling.
 - Use common array converters and helper functions in C extensions.
-- Improve error messages.
+- Improve error messages and docstrings.
 
 2026.8.8
 
@@ -139,7 +145,7 @@ True
 
 from __future__ import annotations
 
-__version__ = '2026.11.15'
+__version__ = '2026.12.6'
 
 __all__ = [
     '__version__',
@@ -152,21 +158,14 @@ __all__ = [
     'polynom_roots',
 ]
 
+from typing import TYPE_CHECKING
+
 import numpy
 
-try:
-    from . import _chebyfit  # type: ignore[attr-defined]
-except ImportError:
-    import _chebyfit
-
-from typing import TYPE_CHECKING, Any
+from . import _chebyfit
 
 if TYPE_CHECKING:
-    from numpy.typing import ArrayLike
-
-MAXEXPS = 8
-MAXCOEF = 64
-DEFCOEF = 32
+    from numpy.typing import ArrayLike, NDArray
 
 
 def fit_exponentials(
@@ -174,10 +173,10 @@ def fit_exponentials(
     /,
     numexps: int,
     deltat: float = 1.0,
-    numcoef: int = DEFCOEF,
+    numcoef: int = 32,
     *,
     axis: int = -1,
-) -> tuple[numpy.ndarray[Any, Any], numpy.ndarray[Any, Any]]:
+) -> tuple[NDArray[numpy.void], NDArray[numpy.float64]]:
     """Fit multi-exponential functions.
 
     Fits time-domain fluorescence image data.
@@ -196,28 +195,35 @@ def fit_exponentials(
         numexps:
             Number of exponentials to fit (1-8).
         deltat:
-            Time between data points in seconds.
+            Time between data points.
         numcoef:
-            Number of Chebyshev polynomial coefficients (1-64, default: 32).
+            Number of Chebyshev polynomial coefficients.
+            Reduced to length of time-axis if larger.
+            Must be in range ``2 * numexps + 2`` to 64.
             More coefficients increase accuracy but also sensitivity to noise.
         axis:
             Index of time-axis.
 
     Returns:
-        params:
-            Structured array of fitting parameters with fields:
+        Tuple of params and fitted data.
 
-            - ``offset``: constant baseline.
-            - ``amplitude``: amplitudes of exponential components.
-            - ``rate``: time constants (lifetimes) in units of *deltat*.
-            - ``frequency``: angular frequencies of harmonic components
-              (zero for pure exponential decays).
-        fitted:
-            Fitted data. Same shape as *data*.
+        - params:
+          Structured array of fitting parameters.
+          Shape of *data* with time-axis removed and a trailing axis
+          of length 1 appended. Fields:
+
+          - ``offset``: constant baseline.
+          - ``amplitude``: amplitudes of exponential components.
+          - ``rate``: time constants (lifetimes) in units of *deltat*.
+          - ``frequency``: angular frequencies of harmonic components
+            (zero for pure exponential decays).
+        - fitted:
+          Fitted data. Same shape as *data*.
 
     Raises:
         ValueError:
-            *numexps*, *numcoef*, or *axis* out of range,
+            Parameters *numexps*, *numcoef*, or *axis* out of range,
+            too few coefficients or data points for *numexps*,
             or data cannot be fitted.
 
     """
@@ -237,10 +243,10 @@ def fit_harmonic_decay(
     data: ArrayLike,
     /,
     deltat: float = 1.0,
-    numcoef: int = DEFCOEF,
+    numcoef: int = 32,
     *,
     axis: int = -1,
-) -> tuple[numpy.ndarray[Any, Any], numpy.ndarray[Any, Any]]:
+) -> tuple[NDArray[numpy.void], NDArray[numpy.float64]]:
     """Fit harmonic functions with exponential decay.
 
     Fits frequency-domain fluorescence image data with photobleaching.
@@ -259,27 +265,34 @@ def fit_harmonic_decay(
         data:
             Experimental data. Converted to float64.
         deltat:
-            Time between data points in seconds.
+            Time between data points.
         numcoef:
-            Number of Chebyshev polynomial coefficients (1-64, default: 32).
+            Number of Chebyshev polynomial coefficients.
+            Reduced to length of time-axis if larger.
+            Must be in range 8 to 64.
             More coefficients increase accuracy but also sensitivity to noise.
         axis:
             Index of time-axis.
 
     Returns:
-        params:
-            Structured array of fitting parameters with fields:
+        Tuple of params and fitted data.
 
-            - ``offset``: constant baseline.
-            - ``rate``: time constant (lifetime) in units of *deltat*.
-            - ``amplitude``: three components:
-              [0] DC (constant), [1] sine, [2] cosine.
-        fitted:
-            Fitted data. Same shape as *data*.
+        - params:
+          Structured array of fitting parameters.
+          Shape of *data* with time-axis removed and a trailing axis
+          of length 1 appended. Fields:
+
+          - ``offset``: constant baseline.
+          - ``rate``: time constant (lifetime) in units of *deltat*.
+          - ``amplitude``: three components:
+            [0] DC (constant), [1] sine, [2] cosine.
+        - fitted:
+          Fitted data. Same shape as *data*.
 
     Raises:
         ValueError:
-            *numcoef* or *axis* out of range, or data cannot be fitted.
+            Parameters *numcoef* or *axis* out of range,
+            too few coefficients or data points, or data cannot be fitted.
 
     """
     params, fitted = _chebyfit.fitexpsin(data, numcoef, deltat, axis)
@@ -290,23 +303,23 @@ def fit_harmonic_decay(
 
 
 def chebyshev_forward(
-    data: ArrayLike, /, numcoef: int = DEFCOEF
-) -> numpy.ndarray[Any, Any]:
+    data: ArrayLike, /, numcoef: int = 32
+) -> NDArray[numpy.float64]:
     """Return forward Chebyshev transform coefficients dj.
 
     Parameters:
         data:
             One-dimensional input data. Converted to float64.
         numcoef:
-            Number of coefficients to compute (1-64, default: 32).
-            Clamped to ``len(data)`` and 64 if larger.
+            Number of coefficients to compute.
+            Must be positive. Reduced to ``len(data)`` and 64 if larger.
 
     Returns:
         Chebyshev coefficients, 1-D array of shape ``(numcoef,)``.
 
     Raises:
         ValueError:
-            *data* not one-dimensional or empty, or *numcoef* < 1.
+            Data not one-dimensional or empty, or *numcoef* < 1.
 
     Examples:
         >>> data = 1.1 + 2.2 * numpy.exp(-numpy.arange(32) / 3.3)
@@ -319,7 +332,7 @@ def chebyshev_forward(
 
 def chebyshev_inverse(
     coef: ArrayLike, /, numdata: int
-) -> numpy.ndarray[Any, Any]:
+) -> NDArray[numpy.float64]:
     """Return reconstructed data from Chebyshev coefficients dj.
 
     Parameters:
@@ -335,8 +348,8 @@ def chebyshev_inverse(
 
     Raises:
         ValueError:
-            *coef* not one-dimensional, ``len(coef)`` not in 1-64,
-            or *numdata* < ``len(coef)``.
+            Parameter *coef* not one-dimensional, ``len(coef)`` not in 1-64,
+            or ``numdata < len(coef)``.
 
     Examples:
         >>> data = 1.1 + 2.2 * numpy.exp(-numpy.arange(32) / 3.3)
@@ -348,9 +361,7 @@ def chebyshev_inverse(
     return numpy.asarray(_chebyfit.chebyinv(coef, numdata))
 
 
-def chebyshev_norm(
-    numdata: int, numcoef: int = DEFCOEF
-) -> numpy.ndarray[Any, Any]:
+def chebyshev_norm(numdata: int, numcoef: int = 32) -> NDArray[numpy.float64]:
     """Return Chebyshev polynomial normalization factors Rj.
 
     Rj is the sum of squares of Tj(t) over data points, such that
@@ -360,7 +371,7 @@ def chebyshev_norm(
         numdata:
             Number of data points. Must be positive.
         numcoef:
-            Number of normalization factors to compute (1-64, default: 32).
+            Number of normalization factors to compute (1-64).
             Must not exceed *numdata*.
 
     Returns:
@@ -368,7 +379,8 @@ def chebyshev_norm(
 
     Raises:
         ValueError:
-            *numcoef* or *numdata* out of range, or *numcoef* > *numdata*.
+            Parameters *numcoef* or *numdata* out of range,
+            or *numcoef* > *numdata*.
 
     Examples:
         >>> chebyshev_norm(4, 4)
@@ -379,15 +391,15 @@ def chebyshev_norm(
 
 
 def chebyshev_polynom(
-    numdata: int, numcoef: int = DEFCOEF, *, norm: bool = False
-) -> numpy.ndarray[Any, Any]:
+    numdata: int, numcoef: int = 32, *, norm: bool = False
+) -> NDArray[numpy.float64]:
     """Return discrete Chebyshev polynomials Tj(t), optionally divided by Rj.
 
     Parameters:
         numdata:
             Number of data points. Must be positive.
         numcoef:
-            Number of polynomial orders to compute (1-64, default: 32).
+            Number of polynomial orders to compute (1-64).
             Must not exceed *numdata*.
         norm:
             If True, divide each Tj(t) by normalization factor Rj,
@@ -399,7 +411,8 @@ def chebyshev_polynom(
 
     Raises:
         ValueError:
-            *numcoef* or *numdata* out of range, or *numcoef* > *numdata*.
+            Parameters *numcoef* or *numdata* out of range,
+            or *numcoef* > *numdata*.
 
     Examples:
         >>> chebyshev_polynom(numdata=4, numcoef=2, norm=False)
@@ -410,7 +423,7 @@ def chebyshev_polynom(
     return numpy.asarray(_chebyfit.chebypoly(numdata, numcoef, norm))
 
 
-def polynom_roots(coeffs: ArrayLike, /) -> numpy.ndarray[Any, Any]:
+def polynom_roots(coeffs: ArrayLike, /) -> NDArray[numpy.complex128]:
     """Return complex roots of complex polynomial.
 
     Uses Laguerre's method with deflation and root polishing.
@@ -425,11 +438,12 @@ def polynom_roots(coeffs: ArrayLike, /) -> numpy.ndarray[Any, Any]:
 
     Raises:
         ValueError:
-            *coeffs* not one-dimensional or empty,
+            Parameter *coeffs* not one-dimensional or empty,
             or root finding did not converge.
 
-    >>> polynom_roots([-250.0, 155.0, -9.0, -5.0, 1.0])
-    array([ 2.+0.j,  4.-3.j,  4.+3.j, -5.+0.j])
+    Examples:
+        >>> polynom_roots([-250.0, 155.0, -9.0, -5.0, 1.0])
+        array([ 2.+0.j,  4.-3.j,  4.+3.j, -5.+0.j])
 
     """
     return numpy.asarray(_chebyfit.polyroots(coeffs))
